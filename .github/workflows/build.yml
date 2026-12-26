@@ -1,0 +1,42 @@
+name: AbyssalWarden Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Unzip AbyssalWarden.zip if it is in the repository
+        run: |
+          if [ -f AbyssalWarden.zip ]; then
+            rm -rf work
+            unzip -q AbyssalWarden.zip -d work
+          fi
+
+      - name: Build the mod
+        run: |
+          if [ -d work ]; then ROOT=work; else ROOT=.; fi
+          PROJECT=$(find "$ROOT" -name settings.gradle -printf '%h\n' | head -n 1)
+          if [ -z "$PROJECT" ]; then
+            echo "No AbyssalWarden.zip or mod folder found"
+            exit 1
+          fi
+          echo "Building $PROJECT"
+          cd "$PROJECT"
+          sh gradlew build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AbyssalWarden
+          path: '**/build/libs/*.jar'
+          if-no-files-found: error
+          
